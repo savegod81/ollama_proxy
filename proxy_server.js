@@ -19,6 +19,9 @@ let proxyPort = 8080;
 let proxyServer = null;
 let proxyRunning = false;
 
+// Per-server model tracking for change detection
+const serverModels = new Map(); // "serverIp:port" -> Set of model names
+
 const SERVER_JSON = path.join(__dirname, 'server.json');
 
 function saveServerJson() {
@@ -37,20 +40,21 @@ function saveServerJson() {
 }
 
 function parseProperties(content) {
+  // Remove UTF-8 BOM if present
+  content = content.replace(/^\uFEFF/, '');
   const lines = content.split(/\r?\n/);
   const result = [];
   for (let line of lines) {
     line = line.trim();
     if (!line || line.startsWith('#')) continue;
-    const parts = line.split(':');
-    if (parts.length >= 3) {
-      const serverIp = parts[0].trim();
-      const port = parseInt(parts[1].trim(), 10);
-      const model = parts.slice(2).join(':').trim();
-      if (serverIp && !isNaN(port) && port > 0 && port <= 65535 && model) {
-        result.push({ serverIp, port, model });
+    try {
+      const url = new URL(line);
+      const serverIp = url.hostname;
+      const port = parseInt(url.port, 10);
+      if (serverIp && !isNaN(port) && port > 0 && port <= 65535) {
+        result.push({ serverIp, port });
       }
-    }
+    } catch (_) { /* skip invalid lines */ }
   }
   return result;
 }
@@ -113,23 +117,103 @@ function startProxyServer(target, port, cb) {
   }
 }
 
+// ---------- 模型变更检测 ----------
+async function refreshAllServerModels() {
+  // Collect unique servers (deduplicate by serverIp:port)
+  const seen = new Set();
+  const baseServices = services.map(s => `${s.serverIp}:${s.port}`).filter(k => !seen.has(k) && seen.add(k)).map(key => {
+    const [ip, port] = key.split(':');
+    return { serverIp: ip, port: parseInt(port) };
+  });
+
+  let changed = false;
+  for (const s of baseServices) {
+    const models = await fetchModels(s.serverIp, s.port);
+    const key = `${s.serverIp}:${s.port}`;
+    const prev = serverModels.get(key);
+    if (!models || !prev) {
+      // new or lost
+      serverModels.set(key, models ? new Set(models) : new Set());
+      changed = true;
+      continue;
+    }
+    const curr = new Set(models);
+    if (new Set([...curr.keys()].sort()).toString() !== new Set([...prev.keys()].sort()).toString()) {
+      serverModels.set(key, curr);
+      changed = true;
+
+      // Remove old entries for models that no longer exist
+      const oldSet = prev;
+      services = services.filter(svc => !(svc.serverIp === s.serverIp && svc.port === s.port && !curr.has(svc.model)));
+
+      // Add new entries for newly available models
+      const existingModels = new Set(services.filter(svc => svc.serverIp === s.serverIp && svc.port === s.port).map(svc => svc.model));
+      for (const model of curr) {
+        if (!existingModels.has(model)) {
+          const idx = services.filter(s => s.serverIp === s.serverIp && !!(s.serverIp === s.serverIp)).length;
+          services.push({ serverIp: s.serverIp, port: s.port, model, status: 'untested', id: `svc-${Date.now()}-${idx}` });
+        }
+      }
+    }
+  }
+
+  const accessible = services.filter(s => s.status !== 'unavailable');
+  if (accessible.length !== services.length) {
+    services = accessible;
+    saveServerJson();
+  }
+
+  return changed;
+}
+
 // ---------- 控制 API ----------
-app.post('/api/import', (req, res) => {
+async function fetchModels(serverIp, port) {
+  const url = `http://${serverIp}:${port}/api/tags`;
+  try {
+    const resp = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return (data.models || []).map(m => m.name);
+  } catch (e) {
+    console.error(`[fetchModels] ${serverIp}:${port} 失败:`, e.message);
+    return null;
+  }
+}
+
+app.post('/api/import', async (req, res) => {
   const { content, fileName } = req.body;
   if (!content) return res.status(400).json({ error: '缺少文件内容' });
-  const parsed = parseProperties(content);
-  if (!parsed.length) return res.status(400).json({ error: '未解析到有效服务' });
+  const baseServices = parseProperties(content);
+  if (!baseServices.length) return res.status(400).json({ error: '未解析到有效服务' });
 
-  services = parsed.map((p, idx) => ({
-    id: `svc-${Date.now()}-${idx}`,
-    serverIp: p.serverIp, port: p.port, model: p.model, status: 'untested'
-  }));
+  // Fetch /api/tags from each server and expand into per-model entries
+  const allServices = [];
+  for (const s of baseServices) {
+    const models = await fetchModels(s.serverIp, s.port);
+    if (!models || !models.length) continue;
+    const valid = models.filter(m => !m.toLowerCase().includes('cloud'));
+    allServices.push(...valid.map((model, i) => ({
+      serverIp: s.serverIp, port: s.port, model, status: 'untested',
+      id: `svc-${Date.now()}-${i}`
+    })));
+  }
+
+  services = allServices;
+  if (!services.length) return res.status(400).json({ error: '未找到可用模型' });
+
+  selectedService = null;
   saveServerJson();
   res.json({ success: true, services, fileName });
 });
 
 app.get('/api/status', (req, res) => {
-  res.json({ proxyRunning, proxyPort, selectedService, services });
+  // Remove any unavailable models from the returned list
+  const accessible = services.filter(s => s.status !== 'unavailable');
+  if (accessible.length !== services.length) {
+    services = accessible;
+    saveServerJson();
+  }
+  res.json({ proxyRunning, proxyPort, selectedService, services: accessible });
 });
 
 app.post('/api/test', async (req, res) => {
@@ -163,7 +247,12 @@ app.post('/api/test', async (req, res) => {
     }
   }
   saveServerJson();
-  res.json({ success: true, services });
+  const accessible = services.filter(s => s.status !== 'unavailable');
+  if (accessible.length !== services.length) {
+    services = accessible;
+    saveServerJson();
+  }
+  res.json({ success: true, services: accessible });
 });
 
 app.post('/api/proxy/start', (req, res) => {

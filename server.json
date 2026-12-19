@@ -1,15 +1,53 @@
 {
   "proxyPort": 8080,
-  "selectedService": {
-    "serverIp": "13.125.251.221",
-    "port": 11434,
-    "model": "deepseek-r1:latest"
-  },
+  "selectedService": null,
   "services": [
     {
       "serverIp": "13.125.251.221",
       "port": 11434,
+      "model": "codellama:13b",
+      "status": "available"
+    },
+    {
+      "serverIp": "13.125.251.221",
+      "port": 11434,
       "model": "deepseek-r1:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "173.233.132.171",
+      "port": 11434,
+      "model": "qwen3:0.6b",
+      "status": "available"
+    },
+    {
+      "serverIp": "211.46.215.123",
+      "port": 11434,
+      "model": "wwrOjExNDM0:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "211.46.215.123",
+      "port": 11434,
+      "model": "hocOjExNDM0:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "211.46.215.123",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "113.252.144.184",
+      "port": 11434,
+      "model": "dolphin-llama3:8b",
+      "status": "available"
+    },
+    {
+      "serverIp": "152.53.177.251",
+      "port": 11434,
+      "model": "smollm2:135m",
       "status": "available"
     }
   ]
