@@ -1,0 +1,16 @@
+{
+  "proxyPort": 8080,
+  "selectedService": {
+    "serverIp": "13.125.251.221",
+    "port": 11434,
+    "model": "deepseek-r1:latest"
+  },
+  "services": [
+    {
+      "serverIp": "13.125.251.221",
+      "port": 11434,
+      "model": "deepseek-r1:latest",
+      "status": "available"
+    }
+  ]
+}

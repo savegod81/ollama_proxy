@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Ollama 代理管理器</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; margin: 0; padding: 0; }
+  body { background: #f2f5f9; display: flex; justify-content: center; padding: 24px; }
+  .app { width: 1100px; max-width: 100%; background: #fff; border-radius: 24px;
+         box-shadow: 0 20px 40px -10px rgba(0,20,30,.2); padding: 24px;
+         display: flex; flex-direction: column; gap: 18px; }
+  h1 { font-size: 1.7rem; color: #0b2b3b; display: flex; gap: 10px; align-items: center; }
+  h1 small { font-size: .85rem; background: #e9eef3; color: #4a6572; padding: 4px 12px; border-radius: 40px; }
+  .panel { background: #f8fafd; border: 1px solid #d9e2e9; border-radius: 18px;
+           padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .file-btn { background: #0b2b3b; color: #fff; padding: 8px 16px; border-radius: 40px;
+              cursor: pointer; font-size: .9rem; }
+  .file-btn input { display: none; }
+  .file-name { font-size: .9rem; color: #2e4e5c; background: #fff; padding: 6px 14px;
+               border-radius: 40px; border: 1px solid #cbd7e2; }
+  .port-area { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .port-area input { width: 90px; padding: 9px 12px; border-radius: 40px; border: 1px solid #cbd7e2; }
+  .btn { border: 1px solid #cbd7e2; background: #fff; padding: 9px 18px; border-radius: 40px;
+         cursor: pointer; font-size: .9rem; color: #1e3b4b; }
+  .btn:hover { background: #e9f0f6; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .status-bar { display: flex; align-items: center; gap: 14px; background: #f0f6fa;
+                border: 1px solid #cfe0ec; border-radius: 14px; padding: 12px 18px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #c73a2f; }
+  .dot.running { background: #2b8c4a; box-shadow: 0 0 0 4px rgba(43,140,74,.15); }
+  .status-label { font-weight: 600; color: #0b2b3b; }
+  .status-detail { font-size: .9rem; color: #4a6572; }
+  .actions { display: flex; gap: 12px; align-items: center; }
+  .msg { font-size: .85rem; color: #1e6f8f; background: #e1f0f8; padding: 8px 16px; border-radius: 40px; }
+  .msg.err { color: #b13b33; background: #ffeae9; }
+  table { width: 100%; border-collapse: collapse; border: 1px solid #d9e2e9; border-radius: 18px; overflow: hidden; }
+  th { text-align: left; padding: 12px 20px; font-size: .8rem; text-transform: uppercase;
+       color: #527282; background: #fcfdff; border-bottom: 1px solid #d9e2e9; }
+  td { padding: 14px 20px; border-bottom: 1px solid #e9eef3; font-size: .95rem; color: #1b3b4b; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8fbfe; }
+  tr.active td { background: #e1f0f8; border-left: 4px solid #1e6f8f; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+           border-radius: 40px; font-size: .8rem; font-weight: 500; background: #f0f4f8; }
+  .badge.available { background: #e2f0e6; color: #1a6e3b; }
+  .badge.unavailable { background: #ffeae9; color: #b13b33; }
+  .badge.testing { background: #fff3d6; color: #a46708; }
+  .badge .bd { width: 8px; height: 8px; border-radius: 50%; background: #b9cbd6; }
+  .badge.available .bd { background: #2b8c4a; }
+  .badge.unavailable .bd { background: #c73a2f; }
+  .badge.testing .bd { background: #e6a020; }
+  .tag { margin-left: 8px; font-size: .8rem; background: #d4e7f0; color: #1e6f8f;
+         padding: 2px 10px; border-radius: 40px; }
+  .footer { display: flex; justify-content: space-between; font-size: .8rem; color: #6b8a9a; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⚡ Ollama 代理管理器 <small>真实代理</small></h1>
+
+  <div class="panel">
+    <label class="file-btn">📂 导入 properties
+      <input type="file" id="fileInput" accept=".properties,.txt">
+    </label>
+    <span class="file-name" id="fileNameDisplay">未选择文件</span>
+    <div class="port-area">
+      <label for="proxyPort" style="font-size:.9rem;color:#1e3b4b;">代理端口</label>
+      <input type="number" id="proxyPort" value="8080" min="1" max="65535">
+      <button class="btn" id="savePortBtn">💾 保存</button>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span class="dot" id="proxyDot"></span>
+    <span class="status-label" id="proxyStatusLabel">本地代理服务：未启动</span>
+    <span class="status-detail" id="proxyDetail">双击下方任一服务 → 启动本地代理</span>
+    <button class="btn" id="stopProxyBtn" style="margin-left:auto;" disabled>⏹ 停止代理</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="testAllBtn">🧪 批量测试可用性</button>
+    <span class="msg" id="statusMessage" style="opacity:.4;">就绪</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>服务地址 (ip:port)</th><th>模型名称</th><th>状态</th></tr>
+    </thead>
+    <tbody id="serviceTableBody">
+      <tr><td colspan="3" style="text-align:center;color:#7d98a8;padding:40px;">⚡ 暂无服务，请导入 properties 文件</td></tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <span>💡 双击任意行 → 启动本地代理并转发到该 Ollama 服务</span>
+    <span id="activeProxyInfo">代理目标：未选择</span>
+  </div>
+</div>
+
+<script>
+const API_BASE = '';   // 同源，后端静态托管 index.html
+let services = [];
+let selectedServiceId = null;
+let proxyRunning = false;
+
+const $ = id => document.getElementById(id);
+
+function setMessage(msg, isError=false) {
+  const el = $('statusMessage');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  el.className = 'msg' + (isError ? ' err' : '');
+  clearTimeout(window._msgT);
+  window._msgT = setTimeout(() => { el.style.opacity = '.4'; }, 4000);
+}
+
+async function api(path, body) {
+  const resp = await fetch(API_BASE + path, {
+    method: body !== undefined ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+  return resp.json();
+}
+
+function renderTable() {
+  const tbody = $('serviceTableBody');
+  if (!services.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#7d98a8;padding:40px;">⚡ 暂无服务，请导入 properties 文件</td></tr>`;
+    return;
+  }
+  const avail = services.filter(s => s.status === 'available').length;
+  tbody.innerHTML = services.map(svc => {
+    const isActive = svc.id === selectedServiceId;
+    const cls = svc.status === 'available' ? 'available'
+              : svc.status === 'unavailable' ? 'unavailable' : 'testing';
+    const text = svc.status === 'available' ? '可用'
+               : svc.status === 'unavailable' ? '不可用'
+               : svc.status === 'untested' ? '未测试' : '测试中';
+    return `<tr class="${isActive?'active':''}" ondblclick="window.setActiveService('${svc.id}')">
+      <td>${svc.serverIp}:${svc.port}</td>
+      <td>${svc.model}</td>
+      <td><span class="badge ${cls}"><span class="bd"></span>${text}
+        ${isActive && proxyRunning ? '<span class="tag">⚡ 代理中</span>' : ''}
+      </span></td>
+    </tr>`;
+  }).join('');
+  $('activeProxyInfo').textContent = selectedServiceId
+    ? `代理目标：${services.find(s=>s.id===selectedServiceId)?.serverIp}:${services.find(s=>s.id===selectedServiceId)?.port}`
+    : '代理目标：未选择';
+}
+
+function updateProxyUI(result) {
+  proxyRunning = result.proxyRunning;
+  $('proxyDot').classList.toggle('running', proxyRunning);
+  if (proxyRunning) {
+    $('proxyStatusLabel').textContent = `本地代理服务：运行中（端口 ${result.proxyPort}）`;
+    $('proxyDetail').textContent = `转发目标 → ${result.selectedService.serverIp}:${result.selectedService.port} (${result.selectedService.model})`;
+    $('stopProxyBtn').disabled = false;
+  } else {
+    $('proxyStatusLabel').textContent = '本地代理服务：未启动';
+    $('proxyDetail').textContent = '双击下方任一服务 → 启动本地代理';
+    $('stopProxyBtn').disabled = true;
+  }
+  renderTable();
+}
+
+// 双击服务 → 调用后端启动真实代理
+window.setActiveService = async function(serviceId) {
+  const port = parseInt($('proxyPort').value, 10) || 8080;
+  const result = await api('/api/proxy/start', { serviceId, port });
+  if (result.success) {
+    selectedServiceId = serviceId;
+    setMessage(`✅ 代理已启动：${result.proxyPort} → ${result.target.serverIp}:${result.target.port}`);
+    await refreshStatus();
+  } else {
+    setMessage(`❌ 代理启动失败：${result.error}`, true);
+  }
+};
+
+async function refreshStatus() {
+  const status = await api('/api/status');
+  services = status.services || [];
+  if (status.selectedService) {
+    selectedServiceId = status.selectedService.id || selectedServiceId;
+  }
+  updateProxyUI(status);
+}
+
+// 文件导入
+$('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $('fileNameDisplay').textContent = file.name;
+  const content = await file.text();
+  const result = await api('/api/import', { content, fileName: file.name });
+  if (result.success) {
+    services = result.services;
+    selectedServiceId = null;
+    setMessage(`已导入 ${services.length} 个服务`);
+    await refreshStatus();
+  } else {
+    setMessage('导入失败：' + result.error, true);
+  }
+  e.target.value = '';
+});
+
+// 批量测试
+$('testAllBtn').addEventListener('click', async () => {
+  if (!services.length) return setMessage('请先导入 properties', true);
+  setMessage('正在测试...');
+  const result = await api('/api/test', {});
+  if (result.success) {
+    services = result.services;
+    renderTable();
+    const avail = services.filter(s => s.status === 'available').length;
+    setMessage(`测试完成：${avail}/${services.length} 可用`);
+  }
+});
+
+// 停止代理
+$('stopProxyBtn').addEventListener('click', async () => {
+  const result = await api('/api/proxy/stop', {});
+  if (result.success) {
+    selectedServiceId = null;
+    setMessage('⏹ 代理已停止');
+    await refreshStatus();
+  }
+});
+
+// 保存端口
+$('savePortBtn').addEventListener('click', async () => {
+  const port = parseInt($('proxyPort').value, 10);
+  const result = await api('/api/port', { port });
+  if (result.success) setMessage(`✅ 端口 ${port} 已保存`);
+  else setMessage('端口无效', true);
+});
+
+// 启动时刷新状态
+refreshStatus();
+</script>
+</body>
+</html>
