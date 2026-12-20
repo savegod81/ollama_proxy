@@ -7,6 +7,7 @@ const { createProxyMiddleware } = require('http-proxy-middleware');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const { spawn } = require('child_process');
 
 const app = express();
 app.use(express.json());
@@ -186,11 +187,13 @@ app.post('/api/import', async (req, res) => {
   const baseServices = parseProperties(content);
   if (!baseServices.length) return res.status(400).json({ error: '未解析到有效服务' });
 
-  // Fetch /api/tags from each server and expand into per-model entries
+  // Fetch /api/tags from each server and expand into per-model entries.
+  // Only keep servers that are actually reachable; unreachable ones are dropped.
   const allServices = [];
+  let skipped = 0;
   for (const s of baseServices) {
     const models = await fetchModels(s.serverIp, s.port);
-    if (!models || !models.length) continue;
+    if (!models || !models.length) { skipped++; continue; }
     const valid = models.filter(m => !m.toLowerCase().includes('cloud'));
     allServices.push(...valid.map((model, i) => ({
       serverIp: s.serverIp, port: s.port, model, status: 'untested',
@@ -203,11 +206,12 @@ app.post('/api/import', async (req, res) => {
 
   selectedService = null;
   saveServerJson();
-  res.json({ success: true, services, fileName });
+  const suffix = skipped > 0 ? `（${skipped} 个不可达已跳过）` : '';
+  res.json({ success: true, services, fileName, skipCount: skipped, skipSuffix: suffix || '' });
 });
 
 app.get('/api/status', (req, res) => {
-  // Remove any unavailable models from the returned list
+  // Filter out unavailable entries from previous tests
   const accessible = services.filter(s => s.status !== 'unavailable');
   if (accessible.length !== services.length) {
     services = accessible;
@@ -220,6 +224,10 @@ app.post('/api/test', async (req, res) => {
   if (!services.length) return res.status(400).json({ error: '没有服务' });
 
   for (const svc of services) {
+    if (svc.status === 'unreachable') {
+      // Skip unreachable entries — user should re-import or scan first
+      continue;
+    }
     svc.status = 'testing';
     const url = `http://${svc.serverIp}:${svc.port}/api/chat`;
     try {
@@ -287,6 +295,93 @@ app.post('/api/port', (req, res) => {
   proxyPort = port;
   saveServerJson();
   res.json({ success: true, proxyPort });
+});
+
+// ---------- Fetch Ollama (Shodan scrape → ollama.properties) ----------
+app.post('/api/fetch-ollama', (req, res) => {
+  const cookie = process.env.polito;
+  if (!cookie) return res.status(400).json({ error: '缺少环境变量 polito（Shodan 认证 cookie）' });
+
+  const scriptPath = path.join(__dirname, 'get_ollama.js');
+  if (!fs.existsSync(scriptPath)) {
+    return res.status(500).json({ error: 'get_ollama.js 不存在，请先安装 puppeteer 并创建该文件' });
+  }
+
+  const child = spawn('node', [scriptPath], {
+    env: { ...process.env, polito: cookie },
+    stdio: ['inherit', 'pipe', 'pipe'],
+  });
+
+  let stderr = '';
+  child.stderr.on('data', (buf) => { stderr += buf; });
+
+  child.on('close', async (code) => {
+    const propertiesFile = path.join(__dirname, 'ollama.properties');
+    if (code !== 0 || !fs.existsSync(propertiesFile)) {
+      res.json({ success: false, error: `脚本退出码 ${code}: ${stderr}` });
+      return;
+    }
+
+    const content = fs.readFileSync(propertiesFile, 'utf8');
+    const baseServices = parseProperties(content);
+    if (!baseServices.length) {
+      return res.json({ success: true, message: '已生成 ollama.properties，但未解析到有效服务', services: [], needsScan: true });
+    }
+
+    // Auto-import from ollama.properties and scan models immediately
+    const allServices = [];
+    let scanned = 0, failed = 0;
+    for (const s of baseServices) {
+      try {
+        const models = await fetchModels(s.serverIp, s.port);
+        if (!models || !models.length) { failed++; continue; }
+        const valid = models.filter(m => !m.toLowerCase().includes('cloud'));
+        allServices.push(...valid.map((model, i) => ({
+          serverIp: s.serverIp, port: s.port, model, status: 'untested',
+          id: `svc-${Date.now()}-${scanned}-${i}`
+        })));
+        scanned++;
+      } catch (_) { failed++; }
+    }
+
+    services = allServices;
+    selectedService = null;
+    saveServerJson();
+
+    res.json({ success: true, message: `已获取 ${baseServices.length} 个服务器（${scanned} 个可达，${failed} 个不可达）`, services, needsScan: failed > 0 });
+  });
+});
+
+// ---------- Scan models for all IPs in ollama.properties ----------
+app.post('/api/scan-models', async (req, res) => {
+  const propertiesFile = path.join(__dirname, 'ollama.properties');
+  if (!fs.existsSync(propertiesFile)) return res.status(400).json({ error: 'ollama.properties 不存在，请先 Fetch Ollama' });
+
+  const content = fs.readFileSync(propertiesFile, 'utf8');
+  const baseServices = parseProperties(content);
+  if (!baseServices.length) return res.status(400).json({ error: '未解析到有效服务' });
+
+  // Scan each server in parallel with longer timeout (10s)
+  const allServices = [];
+  let scanned = 0, failed = 0;
+  for (const s of baseServices) {
+    try {
+      const models = await fetchModels(s.serverIp, s.port);
+      if (!models || !models.length) { failed++; continue; }
+      const valid = models.filter(m => !m.toLowerCase().includes('cloud'));
+      allServices.push(...valid.map((model, i) => ({
+        serverIp: s.serverIp, port: s.port, model, status: 'untested',
+        id: `svc-${Date.now()}-${scanned}-${i}`
+      })));
+      scanned++;
+    } catch (_) { failed++; }
+  }
+
+  services = allServices;
+  selectedService = null;
+  saveServerJson();
+
+  res.json({ success: true, scanned, failed, total: allServices.length });
 });
 
 // ---------- 启动控制 API ----------

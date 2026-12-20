@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Ollama 代理管理器</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b2b3b'/><path d='M32 12a8 8 0 0 1 8 8v4h-16v-4a8 8 0 0 1 8-8z' fill='%234fc3f7'/><path d='M20 28h24a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V32a4 4 0 0 1 4-4z' fill='none' stroke='%234fc3f7' stroke-width='3'/><path d='M26 38l6-6 4 4 6-8' fill='none' stroke='%234fc3f7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>" type="image/svg+xml">
 <style>
   * { box-sizing: border-box; font-family: system-ui, sans-serif; margin: 0; padding: 0; }
   body { background: #f2f5f9; display: flex; justify-content: center; padding: 24px; }
@@ -59,6 +60,8 @@
   <h1>⚡ Ollama 代理管理器 <small>真实代理</small></h1>
 
   <div class="panel">
+    <button class="btn" id="getOllamaBtn">🔗 Fetch Ollama</button>
+    <button class="btn" id="scanModelsBtn" style="display:none;border-radius:40px;">🔍 Scan Models</button>
     <label class="file-btn">📂 导入 properties
       <input type="file" id="fileInput" accept=".properties,.txt">
     </label>
@@ -79,6 +82,8 @@
 
   <div class="actions">
     <button class="btn" id="testAllBtn">🧪 批量测试可用性</button>
+    <input type="text" id="modelFilterInput" placeholder="🔎 按模型名称筛选..." style="width:240px;padding:9px 16px;border-radius:40px;border:1px solid #cbd7e2;font-size:.9rem;">
+    <button class="btn" id="resetFilterBtn">↺ 重置</button>
     <span class="msg" id="statusMessage" style="opacity:.4;">就绪</span>
   </div>
 
@@ -102,6 +107,7 @@ const API_BASE = '';   // 同源，后端静态托管 index.html
 let services = [];
 let selectedServiceId = null;
 let proxyRunning = false;
+let modelFilter = '';
 
 const $ = id => document.getElementById(id);
 
@@ -129,8 +135,11 @@ function renderTable() {
     tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#7d98a8;padding:40px;">⚡ 暂无可用模型，请导入 properties 文件</td></tr>`;
     return;
   }
+  const filtered = modelFilter
+    ? services.filter(s => s.model.toLowerCase().includes(modelFilter.toLowerCase()))
+    : services;
   const avail = services.filter(s => s.status === 'available').length;
-  tbody.innerHTML = services.map(svc => {
+  tbody.innerHTML = filtered.map(svc => {
     const isActive = svc.id === selectedServiceId;
     const cls = svc.status === 'available' ? 'available'
               : svc.status === 'unavailable' ? 'unavailable' : 'testing';
@@ -165,6 +174,9 @@ function updateProxyUI(result) {
     $('stopProxyBtn').disabled = true;
   }
   renderTable();
+  // Show Scan Models button when all services are untested (need model scanning)
+  const hasUntested = services.length > 0 && services.every(s => s.status === 'untested');
+  $('scanModelsBtn').style.display = (hasUntested && !proxyRunning) ? '' : 'none';
 }
 
 // 双击服务 → 调用后端启动真实代理
@@ -199,8 +211,10 @@ $('fileInput').addEventListener('change', async (e) => {
   if (result.success) {
     services = result.services;
     selectedServiceId = null;
-    const urls = services.map(s => `${s.serverIp}:${s.port}`).filter(Boolean).join(', ');
-    setMessage(`已导入 ${services.length} 个模型（来自 ${urls}）`);
+    let msg = `已导入 ${services.length} 个条目`;
+    if (result.reachable !== undefined) msg += `（${result.reachable} 可达，${result.unreachable} 不可达）`;
+    else { const urls = services.map(s => `${s.serverIp}:${s.port}`).filter(Boolean).join(', '); msg += `（来自 ${urls}）`; }
+    //setMessage(msg);
     await refreshStatus();
   } else {
     setMessage('导入失败：' + result.error, true);
@@ -237,6 +251,71 @@ $('savePortBtn').addEventListener('click', async () => {
   const result = await api('/api/port', { port });
   if (result.success) setMessage(`✅ 端口 ${port} 已保存`);
   else setMessage('端口无效', true);
+});
+
+// Fetch Ollama 按钮 — 调用后端执行 Shodan 扫描并自动导入
+async function getOllama() {
+  const btn = $('getOllamaBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Fetching...';
+  try {
+    const result = await api('/api/fetch-ollama', {});
+    if (result.success) {
+      if (result.services && result.services.length > 0) {
+        services = result.services;
+        selectedServiceId = null;
+        setMessage(`✅ ${result.message}，已导入 ${services.length} 个模型`);
+        await refreshStatus();
+      } else {
+        setMessage(`✅ ${result.message}`);
+        if (result.needsScan) {
+          $('scanModelsBtn').style.display = '';
+        }
+      }
+    } else {
+      setMessage('Fetch 失败：' + result.error, true);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔗 Fetch Ollama';
+  }
+}
+
+// Scan Models — 扫描 ollama.properties 中所有服务器的可用模型
+async function scanModels() {
+  const btn = $('scanModelsBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Scanning...';
+  try {
+    setMessage('正在扫描各服务器模型，请稍候...');
+    await new Promise(r => setTimeout(r, 800)); // let message show
+    const result = await api('/api/scan-models', {});
+    if (result.success) {
+      await refreshStatus();
+      $('scanModelsBtn').style.display = 'none';
+      setMessage(`✅ 扫描完成：${result.scanned} 个服务器可用，共 ${result.total} 个模型（${result.failed} 个不可达）`);
+    } else {
+      setMessage('Scan 失败：' + result.error, true);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Scan Models';
+  }
+}
+
+$('scanModelsBtn').addEventListener('click', scanModels);
+
+// 模型筛选 — 输入时实时过滤列表
+$('modelFilterInput').addEventListener('input', (e) => {
+  modelFilter = e.target.value.trim();
+  renderTable();
+});
+
+// 重置按钮 — 清除筛选，恢复全部
+$('resetFilterBtn').addEventListener('click', () => {
+  modelFilter = '';
+  $('modelFilterInput').value = '';
+  renderTable();
 });
 
 // 启动时刷新状态

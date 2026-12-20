@@ -1,53 +1,675 @@
 {
   "proxyPort": 8080,
-  "selectedService": null,
+  "selectedService": {
+    "serverIp": "103.21.187.253",
+    "port": 11434,
+    "model": "dsh-i1353861-cp:latest"
+  },
   "services": [
     {
-      "serverIp": "13.125.251.221",
+      "serverIp": "81.20.124.28",
       "port": 11434,
-      "model": "codellama:13b",
+      "model": "astralaiturbo:latest",
       "status": "available"
     },
     {
-      "serverIp": "13.125.251.221",
+      "serverIp": "158.193.128.65",
       "port": 11434,
-      "model": "deepseek-r1:latest",
+      "model": "huihui_ai/qwen2.5-abliterate:7b",
       "status": "available"
     },
     {
-      "serverIp": "173.233.132.171",
+      "serverIp": "158.193.128.65",
+      "port": 11434,
+      "model": "qwen2.5-coder:1.5b",
+      "status": "available"
+    },
+    {
+      "serverIp": "92.205.227.83",
+      "port": 11434,
+      "model": "qwen2.5:3b",
+      "status": "available"
+    },
+    {
+      "serverIp": "109.120.147.194",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "178.63.8.57",
+      "port": 11434,
+      "model": "llama3.2:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "207.188.177.84",
+      "port": 11434,
+      "model": "dsh-i1344832-f2:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "207.188.177.84",
+      "port": 11434,
+      "model": "dsh-i1342326-canary:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "207.188.177.84",
+      "port": 11434,
+      "model": "qwen2.5:0.5b",
+      "status": "available"
+    },
+    {
+      "serverIp": "207.188.177.84",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "221.234.75.21",
+      "port": 11434,
+      "model": "llama3.2:3b",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.21.187.253",
+      "port": 11434,
+      "model": "dsh-i1353861-cp:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.21.187.253",
+      "port": 11434,
+      "model": "dsh-i1353861-canary:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.21.187.253",
+      "port": 11434,
+      "model": "phi3:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.21.187.253",
+      "port": 11434,
+      "model": "testeng2:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.21.187.253",
+      "port": 11434,
+      "model": "mistral:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "129.121.43.247",
+      "port": 11434,
+      "model": "eriktonon/kimi-linear-uncensored:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "5.196.79.139",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "129.153.175.16",
+      "port": 11434,
+      "model": "zzc_myhijv:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "129.153.175.16",
+      "port": 11434,
+      "model": "probe_zz_frcxt:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "129.153.175.16",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "tpl1:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "tinj3:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "z8:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "z5:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "thiddentxt:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "tabctxt:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "tsubprobetxt:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "2.26.52.86",
+      "port": 11434,
+      "model": "p3:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "93.38.58.16",
+      "port": 11434,
+      "model": "qwen2.5:3b",
+      "status": "available"
+    },
+    {
+      "serverIp": "93.38.58.16",
+      "port": 11434,
+      "model": "qwen2.5:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "1.65.251.170",
+      "port": 11434,
+      "model": "qwen2.5:0.5b",
+      "status": "available"
+    },
+    {
+      "serverIp": "36.251.233.30",
+      "port": 11434,
+      "model": "gemma3:12b",
+      "status": "available"
+    },
+    {
+      "serverIp": "36.251.233.30",
+      "port": 11434,
+      "model": "qwen:4b",
+      "status": "available"
+    },
+    {
+      "serverIp": "222.92.80.131",
+      "port": 11434,
+      "model": "hermes3:8b",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "phi3:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "gpt-4o:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "claude-3-opus:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "gpt-4:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "verif_sys:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "tinyllama:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "siddharthmalu/lunglms:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "siddharthmalu/lunglms:1.0",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "lunglms:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "lunglm-s:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "qwen3:4b",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "hf.co/BlossomsAI/Qwen2.5-Coder-7B-Instruct-Uncensored-GGUF:Q4_K_M",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "mistral:7b",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.27.166.36",
+      "port": 11434,
+      "model": "qwen2.5:3b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "nemotron-3.5-bolt:e4b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "gemma4:12b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "nemotron-3.5-super:120b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "qwen3.8:27b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "nemotron-3-super:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "gpt-oss:20b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "qwen3.6:35b-a3b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "qwen3:32b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "qwen3:1.7b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "gemma3:27b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "gemma4:31b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "nemotron-3-nano:30b-a3b-q8_0",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "qwen3-coder-next:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "gpt-oss:120b",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "devstral-small-2:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "glm-4.7-flash:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "qwen3-vl:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "95.216.194.135",
+      "port": 11434,
+      "model": "llama-guard3:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "125.88.32.57",
+      "port": 11434,
+      "model": "qwen2.5:7b",
+      "status": "available"
+    },
+    {
+      "serverIp": "125.88.32.57",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "129.152.27.133",
+      "port": 11434,
+      "model": "bcluzel/LFM2.5-1.2B-Instruct:Q4_K_M",
+      "status": "available"
+    },
+    {
+      "serverIp": "129.152.27.133",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.158.96.244",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.158.96.244",
+      "port": 11434,
+      "model": "gpt-4o:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.158.96.244",
+      "port": 11434,
+      "model": "claude-3-opus:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.158.96.244",
+      "port": 11434,
+      "model": "gpt-4:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.158.96.244",
+      "port": 11434,
+      "model": "tinyllama:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "103.158.96.244",
+      "port": 11434,
+      "model": "qwen2.5:7b",
+      "status": "available"
+    },
+    {
+      "serverIp": "38.253.64.46",
+      "port": 11434,
+      "model": "glm-ocr:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "38.253.64.46",
+      "port": 11434,
+      "model": "qwen2.5:7b",
+      "status": "available"
+    },
+    {
+      "serverIp": "38.253.64.46",
+      "port": 11434,
+      "model": "smollm2:135m",
+      "status": "available"
+    },
+    {
+      "serverIp": "38.253.64.46",
+      "port": 11434,
+      "model": "qwen2.5:0.5b",
+      "status": "available"
+    },
+    {
+      "serverIp": "99.149.243.26",
+      "port": 11434,
+      "model": "llama3.2:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528copy:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528tpl4:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528tpl3:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528tpl2:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528tpl:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528f7:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528f2:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13528f:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13490copy:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "pf13490from:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "71.198.59.166",
+      "port": 11434,
+      "model": "qwen2.5:0.5b",
+      "status": "available"
+    },
+    {
+      "serverIp": "98.152.66.6",
+      "port": 11434,
+      "model": "hf.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF:Q4_K_M",
+      "status": "available"
+    },
+    {
+      "serverIp": "65.154.71.50",
       "port": 11434,
       "model": "qwen3:0.6b",
       "status": "available"
     },
     {
-      "serverIp": "211.46.215.123",
+      "serverIp": "65.154.71.50",
       "port": 11434,
-      "model": "wwrOjExNDM0:latest",
+      "model": "gpt-4o:latest",
       "status": "available"
     },
     {
-      "serverIp": "211.46.215.123",
+      "serverIp": "65.154.71.50",
       "port": 11434,
-      "model": "hocOjExNDM0:latest",
+      "model": "claude-3-opus:latest",
       "status": "available"
     },
     {
-      "serverIp": "211.46.215.123",
+      "serverIp": "65.154.71.50",
+      "port": 11434,
+      "model": "gpt-4:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "65.154.71.50",
+      "port": 11434,
+      "model": "tinyllama:latest",
+      "status": "available"
+    },
+    {
+      "serverIp": "65.154.71.50",
+      "port": 11434,
+      "model": "llama3.2:3b-instruct-q4_K_M",
+      "status": "available"
+    },
+    {
+      "serverIp": "65.154.71.50",
+      "port": 11434,
+      "model": "tinyllama:1.1b-chat-v1-q4_K_M",
+      "status": "available"
+    },
+    {
+      "serverIp": "65.154.71.50",
       "port": 11434,
       "model": "smollm2:135m",
       "status": "available"
     },
     {
-      "serverIp": "113.252.144.184",
+      "serverIp": "65.154.71.50",
       "port": 11434,
-      "model": "dolphin-llama3:8b",
+      "model": "qwen:0.5b",
       "status": "available"
     },
     {
-      "serverIp": "152.53.177.251",
+      "serverIp": "65.154.71.50",
       "port": 11434,
-      "model": "smollm2:135m",
+      "model": "deepseek-r1:1.5b",
+      "status": "available"
+    },
+    {
+      "serverIp": "35.213.151.137",
+      "port": 11434,
+      "model": "llama3.1:70b-instruct-q4_K_M",
+      "status": "available"
+    },
+    {
+      "serverIp": "35.213.151.137",
+      "port": 11434,
+      "model": "qwen2.5:72b",
+      "status": "available"
+    },
+    {
+      "serverIp": "35.213.151.137",
+      "port": 11434,
+      "model": "qwen2.5:0.5b",
+      "status": "available"
+    },
+    {
+      "serverIp": "35.213.151.137",
+      "port": 11434,
+      "model": "deepseek-r1:70b",
+      "status": "available"
+    },
+    {
+      "serverIp": "35.213.151.137",
+      "port": 11434,
+      "model": "codellama:34b",
+      "status": "available"
+    },
+    {
+      "serverIp": "104.34.50.30",
+      "port": 11434,
+      "model": "qwen2.5:0.5b",
       "status": "available"
     }
   ]
